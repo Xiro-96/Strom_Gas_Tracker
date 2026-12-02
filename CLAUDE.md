@@ -55,6 +55,9 @@ fake-indexeddb · Playwright (iPhone-Viewport) · ESLint flat + Prettier · npm.
 - Nichts aus späteren Phasen vorziehen; neue Ideen in `docs/ROADMAP.md` unter „Später“.
 - Kleine Commits, Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`).
 - Am Ende jeder Phase: Kurzbericht (fertig · am Handy testen · offen) und auf „weiter“ warten.
+- **Jede Antwort an den Nutzer endet mit „Deine nächsten Schritte“:** nummeriert, detailliert
+  (wo tippen, was eintragen, bis wann), inkl. offener Punkte aus früheren Antworten, bis sie
+  erledigt sind – damit nichts vergessen wird. Persönliche Details nie ins Repo.
 
 ## Struktur
 

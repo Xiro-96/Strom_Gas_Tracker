@@ -4,6 +4,7 @@ import {
   importBackup,
   markBackedUp,
   parseBackup,
+  previewReplaceLoss,
 } from '@/data/backup/backup';
 import { db, TrackerDB } from '@/data/db';
 import { createContract, transactions } from '@/data/repositories/contracts';
@@ -11,6 +12,7 @@ import { createMeter } from '@/data/repositories/meters';
 import { addOffer } from '@/data/repositories/offers';
 import { addReading, deleteReading, savePhoto } from '@/data/repositories/readings';
 import { getSettings, updateSettings } from '@/data/repositories/settings';
+import { totalLoss } from '@/domain/restoreLoss';
 
 import { Blob as NodeBlob } from 'node:buffer';
 
@@ -167,6 +169,24 @@ describe('Backup – Zusammenführen', () => {
     expect((await second.meters.get(meter.id))?.name).toBe('Gaszähler');
     expect(summary.updated).toBe(1);
     expect((await second.settings.get('settings'))?.readingIntervalDays).toBe(7);
+  });
+});
+
+describe('Backup – Vorschau vor „Alles ersetzen“', () => {
+  it('meldet neue Ablesung und Fotos, die in einer Sicherung ohne Fotos fehlen', async () => {
+    await seed();
+    const backup = await exportBackup({ includePhotos: false });
+    const [meter] = await db.meters.toArray();
+    if (!meter) throw new Error('Testdaten');
+    await addReading({ meterId: meter.id, date: '2026-03-01', value: 200, kind: 'regular' });
+    const loss = await previewReplaceLoss(backup);
+    expect(loss).toMatchObject({ readings: 1, photos: 1, meters: 0, contracts: 0, offers: 0 });
+  });
+
+  it('meldet nichts, wenn die Sicherung alles enthält', async () => {
+    await seed();
+    const backup = await exportBackup({ includePhotos: true });
+    expect(totalLoss(await previewReplaceLoss(backup))).toBe(0);
   });
 });
 

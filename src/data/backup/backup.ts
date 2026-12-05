@@ -10,6 +10,14 @@ import {
   type BackupPhoto,
 } from '@/data/backup/schema';
 import { toReadingsCsv } from '@/domain/csv';
+import {
+  LOSS_KINDS,
+  replaceLoss,
+  type LossKind,
+  type LossRow,
+  type ReplaceLoss,
+  type RowsByKind,
+} from '@/domain/restoreLoss';
 import type { Photo } from '@/domain/types';
 
 const ENTITY_TABLES = [
@@ -21,7 +29,7 @@ const ENTITY_TABLES = [
   'bills',
   'transactions',
   'offers',
-] as const;
+] as const satisfies readonly LossKind[]; // neue Tabelle → auch in LOSS_KINDS aufnehmen
 
 async function blobBytes(blob: Blob): Promise<Uint8Array> {
   if (typeof blob.arrayBuffer === 'function') return new Uint8Array(await blob.arrayBuffer());
@@ -185,6 +193,28 @@ export async function importBackup(
     }
   });
   return summary;
+}
+
+/** Vor „Alles ersetzen“: was auf diesem Gerät verloren ginge – Regeln siehe `replaceLoss`. */
+export async function previewReplaceLoss(
+  backup: Backup,
+  database: TrackerDB = defaultDb,
+): Promise<ReplaceLoss> {
+  const device = new Map(
+    await Promise.all(
+      LOSS_KINDS.map(
+        async (kind) => [kind, await database.table<LossRow, string>(kind).toArray()] as const,
+      ),
+    ),
+  );
+  return replaceLoss(
+    rowsByKind((kind) => device.get(kind) ?? []),
+    rowsByKind((kind) => (kind === 'photos' ? (backup.data.photos ?? []) : backup.data[kind])),
+  );
+}
+
+function rowsByKind(get: (kind: LossKind) => readonly LossRow[]): RowsByKind {
+  return Object.fromEntries(LOSS_KINDS.map((kind) => [kind, get(kind)])) as RowsByKind;
 }
 
 /** Nach einer Sicherung: Zeitpunkt merken (Erinnerung alle 30 Tage). */

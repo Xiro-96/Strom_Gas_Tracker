@@ -72,10 +72,61 @@ test('Backup auf einem „zweiten Gerät“ wiederherstellen', async ({ page, br
   await second.goto('./#/mehr');
   await second.getByLabel('Sicherungsdatei wählen').setInputFiles(path);
   const dialog = second.getByRole('dialog', { name: 'Sicherung wiederherstellen?' });
-  await expect(dialog).toContainText('1 Zähler, 1 Ablesungen');
+  await expect(dialog).toContainText('1 Zähler, 1 Ablesung, 0 Verträge');
+  // Hauptknopf „Zusammenführen“ steht auf dem Handy über „Alles ersetzen“ – beide im selben
+  // Moment gemessen, denn der Dialog gleitet noch ins Bild
+  const [mergeY, replaceY] = await dialog.evaluate((el) => {
+    const top = (label: string) =>
+      [...el.querySelectorAll('button')]
+        .find((b) => b.textContent.trim() === label)
+        ?.getBoundingClientRect().top ?? Number.NaN;
+    return [top('Zusammenführen'), top('Alles ersetzen')];
+  });
+  expect(mergeY).toBeLessThan(replaceY);
+  // leeres Gerät: nichts ginge verloren → ersetzt ohne Rückfrage
   await dialog.getByRole('button', { name: 'Alles ersetzen' }).click();
   await second.goto('./#/verlauf');
   await expect(second.getByText(/1\.234,5\skWh/).first()).toBeVisible();
+  await other.close();
+});
+
+test('„Alles ersetzen“ fragt nach, wenn eigene Daten verloren gingen', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /Zähler anlegen/ }).click();
+  const meterForm = page.getByRole('dialog', { name: 'Zähler anlegen' });
+  await meterForm.getByLabel(/Aktueller Stand/).fill('1.234,5');
+  await meterForm.getByRole('button', { name: 'Zähler anlegen' }).click();
+  await expect(page.getByRole('heading', { name: 'Strom' })).toBeVisible();
+  await page.goto('./#/mehr');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Sicherung erstellen' }).click();
+  const path = await (await download).path();
+
+  // „Zweites Gerät“ mit eigenem Gaszähler
+  const other = await browser.newContext();
+  const second = await other.newPage();
+  await second.goto('./');
+  await second.getByRole('button', { name: /Zähler anlegen/ }).click();
+  const gasForm = second.getByRole('dialog', { name: 'Zähler anlegen' });
+  await gasForm.getByRole('radio', { name: 'Gas' }).click();
+  await gasForm.getByLabel(/Aktueller Stand/).fill('777');
+  await gasForm.getByRole('button', { name: 'Zähler anlegen' }).click();
+  await expect(second.getByRole('heading', { name: 'Gas' })).toBeVisible();
+
+  await second.goto('./#/mehr');
+  await second.getByLabel('Sicherungsdatei wählen').setInputFiles(path);
+  const dialog = second.getByRole('dialog', { name: 'Sicherung wiederherstellen?' });
+  await dialog.getByRole('button', { name: 'Alles ersetzen' }).click();
+  const confirm = second.getByRole('dialog', { name: 'Wirklich alles ersetzen?' });
+  await expect(confirm.getByRole('listitem')).toHaveText(['1 Zähler', '1 Ablesung']);
+  await confirm.getByRole('button', { name: 'Stattdessen zusammenführen' }).click();
+  await expect(confirm).toBeHidden();
+  await second.goto('./');
+  await expect(second.getByRole('heading', { name: 'Strom' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Gas' })).toBeVisible();
   await other.close();
 });
 

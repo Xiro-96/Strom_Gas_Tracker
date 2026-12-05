@@ -12,6 +12,7 @@ import { Sparkline } from '@/features/overview/Sparkline';
 import { ENERGY } from '@/features/shared/energy';
 import {
   describeBalance,
+  formatCount,
   formatDate,
   formatEur,
   formatKwh,
@@ -193,7 +194,7 @@ function CostRow({ costs }: { costs: EnergyCosts | undefined }) {
         </span>
         {month && month.estimatedDays > 0 ? (
           <span className="text-xs text-muted-foreground">
-            davon {month.estimatedDays} Tage geschätzt
+            davon {formatCount(month.estimatedDays, 'Tag', 'Tage')} geschätzt
           </span>
         ) : null}
       </span>

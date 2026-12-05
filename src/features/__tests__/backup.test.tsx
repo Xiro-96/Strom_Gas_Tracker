@@ -22,6 +22,20 @@ async function ownData() {
   return meter;
 }
 
+/** Gerät mit Sicherung, danach eine weitere Ablesung, die es nur auf dem Gerät gibt. */
+async function deviceWithNewerData() {
+  const meter = await ownData();
+  const text = JSON.stringify(await exportBackup({ includePhotos: false }));
+  await addReading({ meterId: meter.id, date: addDays(today, -5), value: 1100, kind: 'regular' });
+  return text;
+}
+
+async function chooseFile(user: ReturnType<typeof userEvent.setup>, text: string) {
+  const input = await screen.findByLabelText('Sicherungsdatei wählen');
+  await user.upload(input, new File([text], 'sicherung.json', { type: 'application/json' }));
+  return screen.findByRole('dialog', { name: 'Sicherung wiederherstellen?' });
+}
+
 function captureDownloads() {
   const blobs: Blob[] = [];
   Object.assign(URL, {
@@ -77,11 +91,77 @@ describe('Sicherung in „Mehr“', () => {
     const input = await screen.findByLabelText('Sicherungsdatei wählen');
     await user.upload(input, new File([text], 'sicherung.json', { type: 'application/json' }));
     const dialog = await screen.findByRole('dialog', { name: 'Sicherung wiederherstellen?' });
-    expect(dialog).toHaveTextContent('1 Zähler, 1 Ablesungen');
+    expect(dialog).toHaveTextContent('1 Zähler, 1 Ablesung, 0 Verträge');
     await user.click(within(dialog).getByRole('button', { name: 'Zusammenführen' }));
     await waitFor(async () => {
       expect(await listReadings()).toHaveLength(1);
     });
+  });
+
+  it('fragt vor dem Ersetzen nach und führt auf Wunsch stattdessen zusammen', async () => {
+    const user = userEvent.setup();
+    const text = await deviceWithNewerData();
+    renderRoute('/mehr');
+    const dialog = await chooseFile(user, text);
+    const merge = within(dialog).getByRole('button', { name: 'Zusammenführen' });
+    const replace = within(dialog).getByRole('button', { name: 'Alles ersetzen' });
+    // Hauptknopf zuletzt im DOM – der Footer ist auf dem Handy umgekehrt, also steht er oben
+    expect(replace.compareDocumentPosition(merge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(replace);
+    const confirm = await screen.findByRole('dialog', { name: 'Wirklich alles ersetzen?' });
+    expect(within(confirm).getByRole('listitem')).toHaveTextContent(/^1 Ablesung$/);
+    const instead = within(confirm).getByRole('button', { name: 'Stattdessen zusammenführen' });
+    expect(instead).toHaveFocus();
+    await user.click(instead);
+    await waitFor(async () => {
+      expect(await listReadings()).toHaveLength(2);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('ersetzt nach der zweiten Bestätigung', async () => {
+    const user = userEvent.setup();
+    const text = await deviceWithNewerData();
+    renderRoute('/mehr');
+    const dialog = await chooseFile(user, text);
+    await user.click(within(dialog).getByRole('button', { name: 'Alles ersetzen' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Wirklich alles ersetzen?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Trotzdem alles ersetzen' }));
+    await waitFor(async () => {
+      expect(await listReadings()).toHaveLength(1);
+    });
+  });
+
+  it('ersetzt ein leeres Gerät ohne Rückfrage', async () => {
+    const user = userEvent.setup();
+    await ownData();
+    const text = JSON.stringify(await exportBackup({ includePhotos: false }));
+    await db.delete();
+    await db.open();
+    renderRoute('/mehr');
+    const dialog = await chooseFile(user, text);
+    await user.click(within(dialog).getByRole('button', { name: 'Alles ersetzen' }));
+    await waitFor(async () => {
+      expect(await listReadings()).toHaveLength(1);
+    });
+    expect(
+      screen.queryByRole('dialog', { name: 'Wirklich alles ersetzen?' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('beginnt nach Abbrechen im zweiten Schritt wieder bei Schritt 1', async () => {
+    const user = userEvent.setup();
+    const text = await deviceWithNewerData();
+    renderRoute('/mehr');
+    const dialog = await chooseFile(user, text);
+    await user.click(within(dialog).getByRole('button', { name: 'Alles ersetzen' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Wirklich alles ersetzen?' });
+    await user.click(within(confirm).getByRole('button', { name: 'Abbrechen' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(await chooseFile(user, text)).toBeInTheDocument();
+    expect(await listReadings()).toHaveLength(2);
   });
 
   it('weist eine fremde Datei ab, ohne etwas zu ändern', async () => {

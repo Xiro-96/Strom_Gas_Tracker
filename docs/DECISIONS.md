@@ -195,3 +195,17 @@ Format: Datum · Entscheidung · Grund.
 58. **Start-Performance:** Wetter blockiert den ersten Inhalt nicht; der Netz-Teil (mit zod)
     wird nur nach Opt-in nachgeladen. Messwerte Phase 4 (Lighthouse 12, mobil, 4 Läufe):
     Performance 89–92, Accessibility 100, Best Practices 100; Start-JS 210 KB gzip.
+
+## Pflege nach Phase 4 (05.12.2026)
+
+59. **„Alles ersetzen“ mit Rückfrage** (nach einem Fehlgriff auf dem Handy): „Zusammenführen“ ist
+    der Hauptknopf. `DialogFooter` ist mobil `flex-col-reverse`, der letzte Knopf im DOM steht
+    also oben – vorher war das der rote „Alles ersetzen“. Vor dem Ersetzen berechnet
+    `replaceLoss` (Domain) den Verlust: aktive, eigene Einträge des Geräts, die in der Datei
+    fehlen oder dort älter sind, und Fotos, deren ID fehlt (z. B. Sicherung ohne Fotos).
+    Demo-Daten, Gelöschtes und in der Datei neuere Stände (auch Löschungen) zählen nicht,
+    Einstellungen auch nicht (kein Änderungszeitpunkt; der Dialog nennt sie bereits). Verlust 0 →
+    sofort ersetzen (neues Gerät), sonst zweiter Schritt mit Liste und „Stattdessen
+    zusammenführen“ als Hauptknopf mit Fokus. Beide Schritte haben eigene Keys – sonst übernimmt
+    React die Knöpfe des ersten Schritts samt Fokus, der dann auf „Trotzdem alles ersetzen“
+    stünde. `formatCount` liefert deutsche Ein-/Mehrzahl.

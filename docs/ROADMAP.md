@@ -51,13 +51,14 @@ Jede Phase endet lauffähig und deployed. Details: `docs/MASTER_PROMPT.md`, Absc
 - [x] Wetter-Opt-in (Open-Meteo, Ortssuche), witterungsbereinigte Gas-Auswertung, Diagramm 8
 - [x] Wechsel-Bilanz „Durch Wechseln gespart seit …“
 - [x] Backup: JSON-Export/-Import (versioniert, zod, Fotos optional, Zusammenführen/Ersetzen); CSV-Export der Ablesungen (Excel-DE; Import ist seit Phase 1 da); Backup-Erinnerung alle 30 Tage; `navigator.storage.persist()`; Safari-Hinweis
+- [x] Nachtrag 05.12.2026: „Alles ersetzen“ fragt nach, wenn Daten verloren gingen (Verlustliste); „Zusammenführen“ ist der Hauptknopf
 - [x] Fotos clientseitig komprimieren (max. ~1600 px), Fotogalerie im Verlauf
 - [x] Jahresbericht als Druckansicht
 - [x] **Abnahme:** Testfall J grün; Backup stellt auf einem zweiten Gerät alles wieder her (Unit-Test mit zweiter Datenbank, E2E mit frischem Browser-Kontext) – am echten Zweitgerät noch testen
 
 ## Phase 5 – Optional, nur nach Rücksprache
 
-- [ ] Geräte-Sync (z. B. self-hosted PocketBase) über einen `SyncAdapter`
+- [ ] Geräte-Sync (z. B. self-hosted PocketBase) über einen `SyncAdapter` – **vorerst zurückgestellt** (05.12.2026: vorerst nur ein Gerät). Kurzrecherche: Google Drive (0 €, Google-Login, Token läuft stündlich ab), Kleinst-VPS + PocketBase (ca. 1–6 €/Monat), Raspberry Pi oder NAS zu Hause. Empfehlung: Kleinst-VPS mit Ende-zu-Ende-Verschlüsselung (Passwort je Gerät). Der Server-Host muss in die CSP und ist damit öffentlich sichtbar – neutral benennen.
 - [ ] OCR für Zählerfotos (experimentell)
 - [ ] HT/NT-Tarife, weitere Zähler (Wasser, Wärmepumpe, Wallbox)
 - [ ] Smart-Meter-CSV-Import, CO₂-Bilanz, Budget-Ziele
@@ -76,3 +77,6 @@ Jede Phase endet lauffähig und deployed. Details: `docs/MASTER_PROMPT.md`, Absc
 - Mehrere Fotos je Ablesung (heute ein Foto je Ablesung, Galerie über alle Ablesungen).
 - Angebote bearbeiten (heute: löschen und neu erfassen); Bonus-Varianten jenseits Neukunden-/Sofortbonus.
 - Wetter: Gas-Gradtage auch für die Plausibilitätsprüfung (Ausreißer) nutzen.
+- Foto aus der Galerie wählen (heute nur Kamera, `capture="environment"`), danach automatische Erkennung des Zählerstands (OCR, Phase 5).
+- Wiederherstellen: Schließen per X während der kurzen Verlust-Prüfung ignorieren und die Verlustliste beim Wählen einer neuen Datei zurücksetzen (heute sind nur die Knöpfe gesperrt).
+- Restliche feste Mehrzahlen über `formatCount` (z. B. „1 Ablesungen“ im Verlauf und beim CSV-Import, „1 Tage ohne Vertrag“ in Diagrammen, Jahresbericht, Wetter).

@@ -1,5 +1,5 @@
-import { DatabaseBackup, FileDown, FileSpreadsheet, ShieldCheck, Upload } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { DatabaseBackup, FileSpreadsheet, ShieldCheck, Upload } from 'lucide-react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,14 +18,41 @@ import {
   importBackup,
   markBackedUp,
   parseBackup,
+  previewReplaceLoss,
 } from '@/data/backup/backup';
 import type { Backup } from '@/data/backup/schema';
 import { useBackupStatus } from '@/data/hooks';
 import { todayISO } from '@/domain/dates';
+import { LOSS_KINDS, totalLoss, type LossKind, type ReplaceLoss } from '@/domain/restoreLoss';
 import { downloadFile } from '@/lib/download';
-import { formatDate } from '@/lib/format';
+import { formatCount, formatDate } from '@/lib/format';
 
 type PersistState = 'unsupported' | 'persisted' | 'not-persisted' | 'unknown';
+
+/** Einzahl/Mehrzahl je Art – für die Zusammenfassung und die Verlustliste. */
+const LABEL: Record<LossKind, readonly [string, string]> = {
+  meters: ['Zähler', 'Zähler'],
+  readings: ['Ablesung', 'Ablesungen'],
+  contracts: ['Vertrag', 'Verträge'],
+  pricePeriods: ['Preis', 'Preise'],
+  bonuses: ['Bonus', 'Boni'],
+  bills: ['Rechnung', 'Rechnungen'],
+  transactions: ['Zahlung', 'Zahlungen'],
+  offers: ['Angebot', 'Angebote'],
+  photos: ['Foto', 'Fotos'],
+};
+
+function backupSummary(backup: Backup): string {
+  const { data } = backup;
+  const parts = [
+    formatCount(data.meters.length, ...LABEL.meters),
+    formatCount(data.readings.length, ...LABEL.readings),
+    formatCount(data.contracts.length, ...LABEL.contracts),
+    formatCount(data.offers.length, ...LABEL.offers),
+    formatCount(data.photos?.length ?? 0, ...LABEL.photos),
+  ];
+  return `Sicherung vom ${formatDate(backup.exportedAt.slice(0, 10))}: ${parts.join(', ')}.`;
+}
 
 async function persistedState(): Promise<PersistState> {
   try {
@@ -51,6 +78,9 @@ export function BackupSection() {
   const status = useBackupStatus();
   const [includePhotos, setIncludePhotos] = useState(true);
   const [pending, setPending] = useState<Backup | null>(null);
+  // gesetzt = zweiter Schritt: „Alles ersetzen“ würde diese Gerätedaten löschen
+  const [loss, setLoss] = useState<ReplaceLoss | null>(null);
+  const [busy, setBusy] = useState(false);
   const [persist, setPersist] = useState<PersistState>('unknown');
   const fileRef = useRef<HTMLInputElement>(null);
   const photosId = useId();
@@ -75,13 +105,40 @@ export function BackupSection() {
     });
   };
 
+  const close = () => {
+    setPending(null);
+    setLoss(null);
+  };
+
   const restore = async (mode: 'merge' | 'replace') => {
     if (!pending) return;
-    const summary = await importBackup(pending, mode);
-    setPending(null);
-    toast.success(mode === 'replace' ? 'Daten wiederhergestellt' : 'Sicherung zusammengeführt', {
-      description: `${String(summary.added)} neu, ${String(summary.updated)} aktualisiert, ${String(summary.photos)} Fotos.`,
-    });
+    setBusy(true);
+    try {
+      const summary = await importBackup(pending, mode);
+      close();
+      toast.success(mode === 'replace' ? 'Daten wiederhergestellt' : 'Sicherung zusammengeführt', {
+        description: `${String(summary.added)} neu, ${String(summary.updated)} aktualisiert, ${formatCount(summary.photos, ...LABEL.photos)}.`,
+      });
+    } catch {
+      toast.error('Wiederherstellen fehlgeschlagen – es wurde nichts geändert.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Ersetzt sofort, wenn nichts verloren geht – sonst zweiter Schritt mit Verlustliste. */
+  const askReplace = async () => {
+    if (!pending) return;
+    setBusy(true);
+    try {
+      const found = await previewReplaceLoss(pending);
+      if (totalLoss(found) === 0) await restore('replace');
+      else setLoss(found);
+    } catch {
+      toast.error('Wiederherstellen fehlgeschlagen – es wurde nichts geändert.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -198,41 +255,68 @@ export function BackupSection() {
       <Dialog
         open={pending !== null}
         onOpenChange={(open) => {
-          if (!open) setPending(null);
+          if (!open) close();
         }}
       >
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sicherung wiederherstellen?</DialogTitle>
-            <DialogDescription>
-              {pending
-                ? `Sicherung vom ${formatDate(pending.exportedAt.slice(0, 10))}: ${String(pending.data.meters.length)} Zähler, ${String(pending.data.readings.length)} Ablesungen, ${String(pending.data.contracts.length)} Verträge, ${String(pending.data.offers.length)} Angebote, ${String(pending.data.photos?.length ?? 0)} Fotos.`
-                : ''}
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            <strong className="text-foreground">Zusammenführen</strong> behält deine Daten und
-            übernimmt Neues; bei Doppeltem gewinnt die neuere Änderung.{' '}
-            <strong className="text-foreground">Alles ersetzen</strong> löscht die Daten auf diesem
-            Gerät und stellt die Sicherung samt Einstellungen her.
-          </p>
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setPending(null);
-              }}
-            >
-              Abbrechen
-            </Button>
-            <Button variant="outline" onClick={() => void restore('merge')}>
-              Zusammenführen
-            </Button>
-            <Button variant="destructive" onClick={() => void restore('replace')}>
-              <FileDown aria-hidden="true" />
-              Alles ersetzen
-            </Button>
-          </DialogFooter>
+          {/* eigene Keys: Schritt 2 wird neu aufgebaut – sonst übernähme „Trotzdem alles ersetzen“
+              den Fokus des eben getippten Knopfs, und autoFocus griffe nicht */}
+          {loss ? (
+            <Fragment key="confirm">
+              <DialogHeader>
+                <DialogTitle>Wirklich alles ersetzen?</DialogTitle>
+                <DialogDescription>
+                  Diese Daten gibt es nur auf diesem Gerät. Beim Ersetzen gehen sie verloren:
+                </DialogDescription>
+              </DialogHeader>
+              <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+                {LOSS_KINDS.filter((kind) => loss[kind] > 0).map((kind) => (
+                  <li key={kind}>{formatCount(loss[kind], ...LABEL[kind])}</li>
+                ))}
+              </ul>
+              {/* Hauptknopf zuletzt: der Footer ist auf dem Handy umgekehrt, er steht dann oben */}
+              <DialogFooter>
+                <Button variant="ghost" disabled={busy} onClick={close}>
+                  Abbrechen
+                </Button>
+                <Button
+                  variant="outline"
+                  className="text-danger"
+                  disabled={busy}
+                  onClick={() => void restore('replace')}
+                >
+                  Trotzdem alles ersetzen
+                </Button>
+                <Button autoFocus disabled={busy} onClick={() => void restore('merge')}>
+                  Stattdessen zusammenführen
+                </Button>
+              </DialogFooter>
+            </Fragment>
+          ) : (
+            <Fragment key="choose">
+              <DialogHeader>
+                <DialogTitle>Sicherung wiederherstellen?</DialogTitle>
+                <DialogDescription>{pending ? backupSummary(pending) : ''}</DialogDescription>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground">
+                <strong className="text-foreground">Zusammenführen</strong> behält deine Daten und
+                übernimmt Neues; bei Doppeltem gewinnt die neuere Änderung.{' '}
+                <strong className="text-foreground">Alles ersetzen</strong> löscht die Daten auf
+                diesem Gerät und stellt die Sicherung samt Einstellungen her.
+              </p>
+              <DialogFooter>
+                <Button variant="ghost" disabled={busy} onClick={close}>
+                  Abbrechen
+                </Button>
+                <Button variant="outline" disabled={busy} onClick={() => void askReplace()}>
+                  Alles ersetzen
+                </Button>
+                <Button disabled={busy} onClick={() => void restore('merge')}>
+                  Zusammenführen
+                </Button>
+              </DialogFooter>
+            </Fragment>
+          )}
         </DialogContent>
       </Dialog>
     </Card>

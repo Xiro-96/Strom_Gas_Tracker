@@ -286,6 +286,15 @@ describe('Übersicht – Kosten', () => {
     expect(screen.getByText(/Jahresprognose/).parentElement).toHaveTextContent(/≈ [\d.]+,\d\d €/);
   });
 
+  it('nennt einen geschätzten Tag in der Einzahl', async () => {
+    const meter = await stromzaehler();
+    await addReading({ meterId: meter.id, date: today, value: 1400, kind: 'regular' });
+    await vertrag(meter.id);
+    renderRoute('/');
+    const link = await screen.findByRole('link', { name: /^Vertrag Blitzwerk:/ });
+    expect(link).toHaveTextContent('davon 1 Tag geschätzt');
+  });
+
   it('weist ohne Vertrag auf den Vertrag hin', async () => {
     await stromzaehler();
     renderRoute('/');

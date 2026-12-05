@@ -1,5 +1,6 @@
 import {
   describeBalance,
+  formatCount,
   formatCountdown,
   formatCt,
   formatDate,
@@ -68,5 +69,14 @@ describe('formatCountdown', () => {
     expect(formatCountdown(6)).toBe('noch 6 Tage');
     expect(formatCountdown(-1)).toBe('seit 1 Tag überfällig');
     expect(formatCountdown(-3)).toBe('seit 3 Tagen überfällig');
+  });
+});
+
+describe('formatCount', () => {
+  it('wählt Ein- oder Mehrzahl und formatiert die Zahl deutsch', () => {
+    expect(formatCount(1, 'Tag', 'Tage')).toBe('1 Tag');
+    expect(formatCount(0, 'Tag', 'Tage')).toBe('0 Tage');
+    expect(formatCount(2, 'Ablesung', 'Ablesungen')).toBe('2 Ablesungen');
+    expect(formatCount(1234, 'Ablesung', 'Ablesungen')).toBe('1.234 Ablesungen');
   });
 });

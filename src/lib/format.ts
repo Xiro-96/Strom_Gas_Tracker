@@ -103,3 +103,8 @@ export function formatCountdown(days: number): string {
   const n = Math.abs(days);
   return `seit ${String(n)} ${n === 1 ? 'Tag' : 'Tagen'} überfällig`;
 }
+
+/** 1 → „1 Tag“, 2 → „2 Tage“, 1234 → „1.234 Tage“ (deutsche Ein-/Mehrzahl). */
+export function formatCount(count: number, singular: string, plural: string): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : plural}`;
+}

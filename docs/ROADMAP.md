@@ -77,6 +77,6 @@ Jede Phase endet lauffähig und deployed. Details: `docs/MASTER_PROMPT.md`, Absc
 - Mehrere Fotos je Ablesung (heute ein Foto je Ablesung, Galerie über alle Ablesungen).
 - Angebote bearbeiten (heute: löschen und neu erfassen); Bonus-Varianten jenseits Neukunden-/Sofortbonus.
 - Wetter: Gas-Gradtage auch für die Plausibilitätsprüfung (Ausreißer) nutzen.
-- Foto aus der Galerie wählen (heute nur Kamera, `capture="environment"`), danach automatische Erkennung des Zählerstands (OCR, Phase 5).
+- Foto aus der Galerie wählen (heute nur Kamera, `capture="environment"`), danach automatische Erkennung des Zählerstands (OCR, Phase 5; Spike-Ergebnis, Ablauf und Kosten in DECISIONS Nr. 60 – Nutzer: vorerst nicht einbauen).
 - Wiederherstellen: Schließen per X während der kurzen Verlust-Prüfung ignorieren und die Verlustliste beim Wählen einer neuen Datei zurücksetzen (heute sind nur die Knöpfe gesperrt).
 - Restliche feste Mehrzahlen über `formatCount` (z. B. „1 Ablesungen“ im Verlauf und beim CSV-Import, „1 Tage ohne Vertrag“ in Diagrammen, Jahresbericht, Wetter).

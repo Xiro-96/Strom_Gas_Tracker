@@ -209,3 +209,17 @@ Format: Datum · Entscheidung · Grund.
     zusammenführen“ als Hauptknopf mit Fokus. Beide Schritte haben eigene Keys – sonst übernimmt
     React die Knöpfe des ersten Schritts samt Fokus, der dann auf „Trotzdem alles ersetzen“
     stünde. `formatCount` liefert deutsche Ein-/Mehrzahl.
+60. **Zählerstand aus dem Foto (OCR): Spike, vorerst nicht eingebaut** (10.12.2026, auf
+    Nutzerwunsch geprüft; Spec Phase 5 „nur nach Rücksprache“). Tesseract.js liest
+    Rollenzählwerke nicht (Schräglage, rote Nachkommastellen). PaddleOCR PP-OCRv4 (ONNX über
+    `onnxruntime-web`, WASM, ein Thread) traf auf zwei etwa 30° schräg aufgenommenen Gasfotos
+    den Stand bis auf die letzte, gerade rollende Stelle – mit diesem Ablauf: Schräglage aus
+    den gefundenen Textboxen schätzen, Foto gerade drehen, erneut suchen (640 px), Ziffern aus
+    dem Originalfoto lesen, Ausgabe auf Ziffern begrenzen, Kandidaten per Plausibilität wählen
+    (letzter Stand, Nachkommastellen, fehlende führende Ziffern ergänzen), nur eindeutige Werte
+    vorschlagen, nie selbst speichern. Je nach Suchgröße blieb ein Foto leer (nie falsch) →
+    mehrere Durchgänge. Kosten: rund 30 MB einmalig (WASM 14,8 MB, Modelle 4,7 + 10,8 MB;
+    Laufzeit-Cache statt Precache), CSP `'wasm-unsafe-eval'`, Web Worker; geschätzt 5–10 s je
+    Foto auf dem Handy (Chromium 4× gedrosselt: Laden 4 s, Suche 640 px 1,2 s, je Zeile
+    0,4–1,2 s). Eine eigene Kamera-Ansicht mit Rahmen trifft nur bei genau ausgerichtetem
+    Rahmen. Stromzähler ungetestet. Nutzer: vorerst nicht einbauen, Ablesen per Hand bleibt.

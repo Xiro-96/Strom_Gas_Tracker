@@ -121,18 +121,22 @@ export function CostCharts({
             />
           }
         >
-          <Badge
-            variant={
-              balance.label === 'Guthaben'
-                ? 'savings'
-                : balance.label === 'Nachzahlung'
-                  ? 'warning'
-                  : 'secondary'
-            }
-          >
-            Saldo: {balance.label}
-            {balance.label === 'Ausgeglichen' ? '' : ` ${balance.amount}`}
-          </Badge>
+          {forecast.hasInstallments ? (
+            <Badge
+              variant={
+                balance.label === 'Guthaben'
+                  ? 'savings'
+                  : balance.label === 'Nachzahlung'
+                    ? 'warning'
+                    : 'secondary'
+              }
+            >
+              Saldo: {balance.label}
+              {balance.label === 'Ausgeglichen' ? '' : ` ${balance.amount}`}
+            </Badge>
+          ) : (
+            <Badge variant="secondary">Noch kein Abschlag eingetragen</Badge>
+          )}
           <CumulativeCostChart points={costs.cumulative} color={meta.color} />
         </ChartCard>
       ) : null}

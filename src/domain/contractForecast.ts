@@ -5,7 +5,7 @@ import {
   type CostBreakdown,
   type PriceLike,
 } from '@/domain/costs';
-import { addDays, maxDate } from '@/domain/dates';
+import { addDays, daysBetween, maxDate } from '@/domain/dates';
 import type { DailyPoint } from '@/domain/distribution';
 import { projectedDaily } from '@/domain/forecast';
 import {
@@ -57,11 +57,15 @@ export interface ContractForecast {
   offsetBonusEur: number;
   /** Boni, deren Mindestbelieferung mit dem geplanten Lieferende nicht erreicht wird. */
   bonusWarnings: BonusWarning[];
+  /** false = noch kein Abschlag bekannt: Der Saldo sind dann die ganzen Kosten, keine Nachzahlung. */
+  hasInstallments: boolean;
   installmentsEur: number;
   paidEur: number;
   remainingInstallments: number;
   balanceEur: number;
   recommendedEur: number;
+  /** Kosten nach verrechneten Boni je Monat (365 ÷ 12 Tage) – Richtwert ohne bekannten Abschlag. */
+  monthlyEur: number;
   effective: ReturnType<typeof effectivePriceCt>;
 }
 
@@ -156,6 +160,7 @@ export function contractForecast(input: ContractForecastInput): ContractForecast
     bonusEur,
     offsetBonusEur,
     bonusWarnings,
+    hasInstallments: contract.installmentPlan.length > 0 || txInPeriod.length > 0,
     installmentsEur,
     paidEur,
     remainingInstallments,
@@ -166,6 +171,7 @@ export function contractForecast(input: ContractForecastInput): ContractForecast
       paidEur,
       remaining: remainingInstallments,
     }),
+    monthlyEur: ((costEur - offsetBonusEur) * 365) / 12 / daysBetween(periodFrom, end),
     effective: effectivePriceCt({
       kwh: total.kwh,
       energyEur: total.energyEur,

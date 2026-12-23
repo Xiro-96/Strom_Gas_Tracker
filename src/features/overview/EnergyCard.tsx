@@ -7,6 +7,7 @@ import { todayISO } from '@/domain/dates';
 import { forecastAnnual, type AnnualForecast } from '@/domain/forecast';
 import { gasFactorsAt } from '@/domain/gas';
 import { adjustedTrend } from '@/domain/weather';
+import { costsAfterBonus } from '@/features/contracts/labels';
 import type { EnergyCosts } from '@/features/contracts/useCostData';
 import { Sparkline } from '@/features/overview/Sparkline';
 import { ENERGY } from '@/features/shared/energy';
@@ -198,25 +199,37 @@ function CostRow({ costs }: { costs: EnergyCosts | undefined }) {
           </span>
         ) : null}
       </span>
-      <span className="flex flex-col">
-        <span className="text-xs text-muted-foreground">Abschlags-Saldo</span>
-        <span
-          className={cn(
-            'font-semibold tabular-nums',
-            balance.label === 'Guthaben' && 'text-savings',
-            balance.label === 'Nachzahlung' && 'text-warning',
-          )}
-        >
-          {balance.label}
-          {balance.label === 'Ausgeglichen' ? '' : ` ${balance.amount}`}
+      {forecast.hasInstallments ? (
+        <span className="flex flex-col">
+          <span className="text-xs text-muted-foreground">Abschlags-Saldo</span>
+          <span
+            className={cn(
+              'font-semibold tabular-nums',
+              balance.label === 'Guthaben' && 'text-savings',
+              balance.label === 'Nachzahlung' && 'text-warning',
+            )}
+          >
+            {balance.label}
+            {balance.label === 'Ausgeglichen' ? '' : ` ${balance.amount}`}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            bis {formatDate(forecast.periodTo)}
+            {Number.isFinite(forecast.recommendedEur)
+              ? ` · Abschlag ${formatEur(Math.max(0, forecast.recommendedEur))} empfohlen`
+              : ''}
+          </span>
         </span>
-        <span className="text-xs text-muted-foreground">
-          bis {formatDate(forecast.periodTo)}
-          {Number.isFinite(forecast.recommendedEur)
-            ? ` · Abschlag ${formatEur(Math.max(0, forecast.recommendedEur))} empfohlen`
-            : ''}
+      ) : (
+        <span className="flex flex-col">
+          <span className="text-xs text-muted-foreground">Abschlag</span>
+          <span className="font-semibold">nicht eingetragen</span>
+          {costs.annual ? (
+            <span className="text-xs text-muted-foreground">
+              Richtwert ≈ {costsAfterBonus(forecast).monthly} im Monat
+            </span>
+          ) : null}
         </span>
-      </span>
+      )}
     </Link>
   );
 }

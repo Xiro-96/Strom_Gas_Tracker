@@ -235,3 +235,8 @@ Format: Datum · Entscheidung · Grund.
     Eingabe stehen und nennt den Zeitraum des anderen Vertrags; bei Änderungen erscheint „Noch
     nicht gespeichert“ mit gefülltem Knopf. Nur dieses Formular ist dauerhaft offen, die übrigen
     schließen sich beim Speichern.
+62. **Kein Saldo ohne Abschlag** (23.12.2026): Ein geplanter Vertrag ohne eingetragenen Abschlag
+    zeigte die ganze Jahresrechnung als „Nachzahlung“ samt Rat zu einem höheren Abschlag.
+    `hasInstallments`/`monthlyEur` in der Vertragsprognose: Liste, Detailseite, Übersicht und
+    Auswertung nennen dann die Kosten nach Boni und einen Richtwert pro Monat (nur mit
+    Verbrauchsprognose). Sind keine Abschläge mehr offen, entfällt der Rat zum Abschlag.

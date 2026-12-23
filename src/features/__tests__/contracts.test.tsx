@@ -85,6 +85,15 @@ describe('Verträge – Liste', () => {
     expect(link).toHaveTextContent('Öko 12');
     expect(link).toHaveTextContent(/Guthaben|Nachzahlung|Ausgeglichen/);
   });
+
+  it('nennt ohne bekannten Abschlag die Kosten statt einer Nachzahlung', async () => {
+    const meter = await stromzaehler();
+    await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute('/vertraege');
+    const link = await screen.findByRole('link', { name: /Blitzwerk/ });
+    expect(link).toHaveTextContent(/Kosten nach Boni ≈ [\d.]+,\d\d € \(≈ [\d.]+,\d\d € im Monat\)/);
+    expect(link).not.toHaveTextContent('Nachzahlung');
+  });
 });
 
 describe('Vertrags-Assistent', () => {
@@ -354,6 +363,37 @@ describe('Vertrags-Detail', () => {
     expect((await listContracts())[0]).toMatchObject({ deliveryEnd: addDays(start, 103) });
   });
 
+  it('rät ohne eingetragenen Abschlag zum Eintragen, nicht zu einem höheren Abschlag', async () => {
+    const user = userEvent.setup();
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute(`/vertraege/${contract.id}`);
+    const costs = await screen.findByRole('region', { name: 'Kosten und Saldo' });
+    expect(costs).toHaveTextContent('Noch kein Abschlag eingetragen');
+    expect(costs).toHaveTextContent(/Richtwert pro Monat/);
+    expect(costs).not.toHaveTextContent('Nachzahlung');
+
+    const plan = screen.getByRole('region', { name: 'Abschläge' });
+    await user.click(within(plan).getByRole('button', { name: 'Abschlag eintragen' }));
+    const form = within(plan).getByRole('form', { name: 'Abschlag eintragen' });
+    fireEvent.change(within(form).getByLabelText('Gültig ab'), { target: { value: start } });
+    await user.type(within(form).getByLabelText('Betrag (€)'), '90');
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => {
+      expect(costs).toHaveTextContent(/Saldo: (Guthaben|Nachzahlung|Ausgeglichen)/);
+    });
+    expect(within(plan).getByRole('button', { name: 'Abschlag ändern' })).toBeInTheDocument();
+  });
+
+  it('rät am Vertragsende nicht mehr zu einem anderen Abschlag', async () => {
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { deliveryEnd: today });
+    renderRoute(`/vertraege/${contract.id}`);
+    const costs = await screen.findByRole('region', { name: 'Kosten und Saldo' });
+    expect(costs).toHaveTextContent(/Voraussichtlich .* (Guthaben|Nachzahlung) mit der Rechnung\./);
+    expect(costs).not.toHaveTextContent(/Abschlag senken|höherer Abschlag/);
+  });
+
   it('löscht einen Vertrag nach Rückfrage', async () => {
     const user = userEvent.setup();
     const meter = await stromzaehler();
@@ -381,6 +421,16 @@ describe('Übersicht – Kosten', () => {
     expect(link).toHaveTextContent('Kosten diesen Monat');
     expect(link).toHaveTextContent(/Guthaben|Nachzahlung|Ausgeglichen/);
     expect(screen.getByText(/Jahresprognose/).parentElement).toHaveTextContent(/≈ [\d.]+,\d\d €/);
+  });
+
+  it('zeigt ohne bekannten Abschlag einen Richtwert statt einer Nachzahlung', async () => {
+    const meter = await stromzaehler();
+    await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute('/');
+    const link = await screen.findByRole('link', { name: /^Vertrag Blitzwerk:/ });
+    expect(link).toHaveTextContent('nicht eingetragen');
+    expect(link).toHaveTextContent(/≈ [\d.]+,\d\d € im Monat/);
+    expect(link).not.toHaveTextContent('Nachzahlung');
   });
 
   it('nennt einen geschätzten Tag in der Einzahl', async () => {

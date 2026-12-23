@@ -1,3 +1,4 @@
+import type { ContractForecast } from '@/domain/contractForecast';
 import type { AnnualForecast } from '@/domain/forecast';
 import type {
   Bill,
@@ -10,7 +11,7 @@ import type {
   Transaction,
 } from '@/domain/types';
 import { parseMeterInput } from '@/domain/parse';
-import { formatPeriod } from '@/lib/format';
+import { formatEur, formatPeriod } from '@/lib/format';
 
 export const CONTRACT_STATUS: Record<
   Contract['status'],
@@ -99,6 +100,14 @@ export function currentMeters(meters: readonly Meter[]): Partial<Record<EnergyTy
 
 export function deliveryLabel(contract: Pick<Contract, 'deliveryStart' | 'deliveryEnd'>): string {
   return formatPeriod(contract.deliveryStart, contract.deliveryEnd);
+}
+
+/** Ohne bekannten Abschlag ist der Saldo keine Nachzahlung, sondern die Kosten nach verrechneten Boni. */
+export function costsAfterBonus(forecast: Pick<ContractForecast, 'balanceEur' | 'monthlyEur'>) {
+  return {
+    total: formatEur(Math.max(0, forecast.balanceEur)),
+    monthly: formatEur(Math.max(0, forecast.monthlyEur)),
+  };
 }
 
 /** Abschlag laut Plan, der heute gilt (vor Beginn: der erste). */

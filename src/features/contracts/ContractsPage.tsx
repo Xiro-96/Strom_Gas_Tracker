@@ -6,10 +6,16 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { ContractForecast } from '@/domain/contractForecast';
 import { contractStatus } from '@/domain/contractStatus';
 import type { Bill, Contract } from '@/domain/types';
 import { ContractWizard } from '@/features/contracts/ContractWizard';
-import { CONTRACT_STATUS, currentMeters, deliveryLabel } from '@/features/contracts/labels';
+import {
+  CONTRACT_STATUS,
+  costsAfterBonus,
+  currentMeters,
+  deliveryLabel,
+} from '@/features/contracts/labels';
 import { ProviderTimeline } from '@/features/contracts/ProviderTimeline';
 import { useCostData, type EnergyCosts } from '@/features/contracts/useCostData';
 import { ENERGY, ENERGY_TYPES } from '@/features/shared/energy';
@@ -114,6 +120,19 @@ export function ContractsPage() {
   );
 }
 
+function balanceLabel(balanceEur: number): string {
+  const { label, amount } = describeBalance(balanceEur);
+  return label === 'Ausgeglichen' ? label : `${label} ${amount}`;
+}
+
+/** Voraussichtlicher Saldo; ohne bekannten Abschlag stattdessen die Kosten. */
+function forecastLabel(forecast: ContractForecast, predictable: boolean): string {
+  if (forecast.hasInstallments) return balanceLabel(forecast.balanceEur);
+  if (!predictable) return 'Noch kein Abschlag eingetragen';
+  const { total, monthly } = costsAfterBonus(forecast);
+  return `Kosten nach Boni ≈ ${total} (≈ ${monthly} im Monat)`;
+}
+
 function ContractLink({
   contract,
   costs,
@@ -131,9 +150,9 @@ function ContractLink({
   const billed =
     finalBill?.balanceEur !== undefined && finalBill.periodTo >= (forecast?.periodTo ?? '');
   const balance = billed
-    ? describeBalance(finalBill.balanceEur ?? 0)
+    ? `Rechnung: ${balanceLabel(finalBill.balanceEur ?? 0)}`
     : forecast
-      ? describeBalance(forecast.balanceEur)
+      ? forecastLabel(forecast, costs.annual !== null)
       : null;
   const effective = forecast?.effective.withBonusCt;
   return (
@@ -150,10 +169,7 @@ function ContractLink({
         <span className="text-xs text-muted-foreground">{deliveryLabel(contract)}</span>
         {balance ? (
           <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <span>
-              {billed ? 'Rechnung: ' : ''}
-              {balance.label} {balance.label === 'Ausgeglichen' ? '' : balance.amount}
-            </span>
+            <span>{balance}</span>
             {effective !== undefined && Number.isFinite(effective) ? (
               <span className="text-muted-foreground">effektiv {formatCt(effective, 2)}</span>
             ) : null}

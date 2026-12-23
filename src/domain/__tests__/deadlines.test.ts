@@ -198,6 +198,31 @@ describe('collectDeadlines – Spec 6.6', () => {
     });
   });
 
+  it('Neukundenbonus bei weiterlaufender Lieferung: mit der Rechnung nach der Fälligkeit prüfen', () => {
+    const checkDate = (deliveryEnd?: string) =>
+      byKind(
+        collectDeadlines(
+          input({
+            contracts: [contract({ deliveryEnd })],
+            bonuses: [
+              bonus({
+                kind: 'new_customer',
+                settlement: 'offset_in_bill',
+                requiresDeliveryMonths: 12,
+              }),
+            ],
+          }),
+        ),
+        'new_customer_bonus_check',
+      )[0]?.date;
+
+    // fällig am 01.01.2027 → Jahresrechnung spätestens 6 Wochen später
+    expect(checkDate('2027-09-30')).toBe('2027-02-12');
+    expect(checkDate(undefined)).toBe('2027-02-12');
+    // Lieferende vor dieser Rechnung → Schlussrechnung
+    expect(checkDate('2027-01-10')).toBe('2027-02-21');
+  });
+
   it('Guthaben aus der Rechnung binnen 2 Wochen; Schlussrechnung erhalten = erledigt', () => {
     const ended = contract({ deliveryEnd: '2026-12-31', cancellation: { sentAt: '2026-11-25' } });
     const bill: Bill = {

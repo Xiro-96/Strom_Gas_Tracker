@@ -240,3 +240,9 @@ Format: Datum · Entscheidung · Grund.
     `hasInstallments`/`monthlyEur` in der Vertragsprognose: Liste, Detailseite, Übersicht und
     Auswertung nennen dann die Kosten nach Boni und einen Richtwert pro Monat (nur mit
     Verbrauchsprognose). Sind keine Abschläge mehr offen, entfällt der Rat zum Abschlag.
+63. **Bonus mit der nächsten Rechnung prüfen** (23.12.2026, ersetzt den Bonus-Termin aus Nr. 44):
+    Läuft die Lieferung nach der Fälligkeit eines Neukunden- oder Treuebonus weiter, kommt er mit
+    der Jahresrechnung. Die Frist hing aber am Lieferende und lag bei langen Verträgen Monate zu
+    spät; ohne Lieferende lag sie auf dem Fälligkeitstag, bevor eine Rechnung da sein kann. Jetzt:
+    Rechnungsdatum der Schlussrechnung, sonst Fälligkeit + 6 Wochen (§ 40c EnWG); endet die
+    Lieferung vorher, Lieferende + 6 Wochen.

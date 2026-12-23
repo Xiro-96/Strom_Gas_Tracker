@@ -192,7 +192,8 @@ Umsetzung: `deadlines.ts` (Engine), `ics.ts` (Kalender), `switch.ts` (Checkliste
   16 Tage“) und dem nötigen Lieferende.
 - **Automatische Termine:** Kündigungs-Deadline, Preisgarantie-Ende, Sonderkündigung (Tag vor
   Wirksamwerden einer Preisänderung), Sofortbonus prüfen (Lieferbeginn + 3 Monate),
-  Neukundenbonus prüfen (mit Schlussrechnung), Schlussrechnung fällig (Lieferende + 6 Wochen),
+  Neukunden-/Treuebonus prüfen (mit der Rechnung nach der Fälligkeit: Fälligkeit + 6 Wochen;
+  endet die Lieferung vorher, mit der Schlussrechnung), Schlussrechnung fällig (Lieferende + 6 Wochen),
   Guthaben fällig (Rechnungsdatum + 2 Wochen), Wechseltag-Ablesung, nächste Ablesung
   (letzte + Intervall).
 

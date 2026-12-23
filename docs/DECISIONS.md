@@ -223,3 +223,15 @@ Format: Datum · Entscheidung · Grund.
     Foto auf dem Handy (Chromium 4× gedrosselt: Laden 4 s, Suche 640 px 1,2 s, je Zeile
     0,4–1,2 s). Eine eigene Kamera-Ansicht mit Rahmen trifft nur bei genau ausgerichtetem
     Rahmen. Stromzähler ungetestet. Nutzer: vorerst nicht einbauen, Ablesen per Hand bleibt.
+61. **Kündigungsformular: Fehler sichtbar machen** (23.12.2026, aus zwei echten Fehleingaben).
+    (a) Das Lieferende stand im Feld „Gesendet am“, die App nahm das Datum in der Zukunft an –
+    der Vertrag galt damit als gekündigt und die Kündigungsfrist wäre verstummt.
+    `cancellationErrors` (Domain) lehnt jetzt Absenden/Bestätigung in der Zukunft, Bestätigung
+    vor dem Absenden und Lieferende vor dem Lieferbeginn ab, Meldung direkt am Feld. „Heute“
+    kommt aus `todayISO()` im Formular, nicht aus `useCostData` (dort bei über Nacht offener App
+    veraltet – das heutige Datum würde abgelehnt). (b) Ein Speichern wurde wegen Überlappung mit
+    dem Folgevertrag abgelehnt, der Grund stand nur wenige Sekunden im Toast und das Formular
+    zeigte weiter die getippten Werte. Jetzt bleibt „Nicht gespeichert: …“ bis zur nächsten
+    Eingabe stehen und nennt den Zeitraum des anderen Vertrags; bei Änderungen erscheint „Noch
+    nicht gespeichert“ mit gefülltem Knopf. Nur dieses Formular ist dauerhaft offen, die übrigen
+    schließen sich beim Speichern.

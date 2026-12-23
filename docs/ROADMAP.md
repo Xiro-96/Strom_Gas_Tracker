@@ -82,3 +82,4 @@ Jede Phase endet lauffähig und deployed. Details: `docs/MASTER_PROMPT.md`, Absc
 - Restliche feste Mehrzahlen über `formatCount` (z. B. „1 Ablesungen“ im Verlauf und beim CSV-Import, „1 Tage ohne Vertrag“ in Diagrammen, Jahresbericht, Wetter).
 - Tarifwechsel beim selben Anbieter mit neuer Mindestlaufzeit abbilden (heute nur „Preisänderung erfassen“; Laufzeit und Kündigungsfrist rechnen weiter ab dem ursprünglichen Start, die App zeigt dann bis zur bestätigten Kündigung ein zu frühes Vertragsende).
 - Erinnerung „Anschlussvertrag fehlt“: gekündigter Vertrag ohne Nachfolger derselben Energieart → Frist einige Wochen vor dem Lieferende, auch im Kalender-Export (heute zeigen erst die Kosten-Diagramme danach „Tage ohne Vertrag“).
+- Tageswechsel bei offener App: „heute“ für Fristen, Kosten und Vertragsstatus wird erst mit der nächsten Datenänderung oder nach dem Neuladen aktualisiert (`useCostData`); beim Zurückkehren in die App neu bestimmen.

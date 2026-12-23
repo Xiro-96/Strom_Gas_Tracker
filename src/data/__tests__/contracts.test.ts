@@ -83,6 +83,17 @@ describe('Verträge', () => {
     );
   });
 
+  it('nennt bei einer Überlappung den Zeitraum des anderen Vertrags', async () => {
+    const a = await createContract(bundle('2026-01-01', '2026-12-31'));
+    const b = await createContract(bundle('2027-01-01'));
+    await expect(updateContract(a.id, { deliveryEnd: '2027-01-31' })).rejects.toThrow(
+      /, ab 01\.01\.2027\)/,
+    );
+    await expect(updateContract(b.id, { deliveryStart: '2026-12-15' })).rejects.toThrow(
+      /, 01\.01\.2026 – 31\.12\.2026\)/,
+    );
+  });
+
   it('ersetzt beim Bearbeiten optionale Felder (z. B. Lieferende entfernen)', async () => {
     const c = await createContract(bundle('2026-01-01', '2026-12-31'));
     const { id: _id, createdAt: _c, updatedAt: _u, deliveryEnd: _end, ...rest } = c;

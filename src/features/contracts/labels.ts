@@ -10,7 +10,7 @@ import type {
   Transaction,
 } from '@/domain/types';
 import { parseMeterInput } from '@/domain/parse';
-import { formatDate } from '@/lib/format';
+import { formatPeriod } from '@/lib/format';
 
 export const CONTRACT_STATUS: Record<
   Contract['status'],
@@ -98,9 +98,7 @@ export function currentMeters(meters: readonly Meter[]): Partial<Record<EnergyTy
 }
 
 export function deliveryLabel(contract: Pick<Contract, 'deliveryStart' | 'deliveryEnd'>): string {
-  return contract.deliveryEnd
-    ? `${formatDate(contract.deliveryStart)} – ${formatDate(contract.deliveryEnd)}`
-    : `seit ${formatDate(contract.deliveryStart)}`;
+  return formatPeriod(contract.deliveryStart, contract.deliveryEnd);
 }
 
 /** Abschlag laut Plan, der heute gilt (vor Beginn: der erste). */

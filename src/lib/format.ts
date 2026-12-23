@@ -50,6 +50,11 @@ export function formatDate(iso: ISODate): string {
   return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 }
 
+/** Lieferzeitraum: „01.01.2026 – 31.12.2026“, ohne Ende „ab 01.01.2027“. */
+export function formatPeriod(from: ISODate, to?: ISODate): string {
+  return to ? `${formatDate(from)} – ${formatDate(to)}` : `ab ${formatDate(from)}`;
+}
+
 export function formatDateShort(iso: ISODate): string {
   return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 }

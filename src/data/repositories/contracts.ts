@@ -10,6 +10,7 @@ import type {
   SwitchStep,
   Transaction,
 } from '@/domain/types';
+import { formatPeriod } from '@/lib/format';
 
 export type NewContract = NewEntity<Contract>;
 
@@ -20,7 +21,8 @@ export interface NewContractBundle {
 }
 
 const FAR_FUTURE = '9999-12-31';
-const label = (c: Pick<Contract, 'provider' | 'tariffName'>) => `${c.provider} (${c.tariffName})`;
+const label = (c: Contract) =>
+  `${c.provider} (${c.tariffName}, ${formatPeriod(c.deliveryStart, c.deliveryEnd)})`;
 
 /** Verträge einer Energieart dürfen sich zeitlich nicht überschneiden (Spec §5). */
 async function assertNoOverlap(

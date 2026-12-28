@@ -10,6 +10,7 @@ import {
   formatMeterValue,
   formatMonth,
   formatPerDay,
+  formatPeriod,
   formatRelativeDays,
   formatTrend,
   meterInputValue,
@@ -69,6 +70,13 @@ describe('formatCountdown', () => {
     expect(formatCountdown(6)).toBe('noch 6 Tage');
     expect(formatCountdown(-1)).toBe('seit 1 Tag überfällig');
     expect(formatCountdown(-3)).toBe('seit 3 Tagen überfällig');
+  });
+});
+
+describe('formatPeriod', () => {
+  it('nennt Anfang und Ende – ohne Ende nur den Beginn, auch wenn er in der Zukunft liegt', () => {
+    expect(formatPeriod('2026-01-01', '2026-12-31')).toBe('01.01.2026 – 31.12.2026');
+    expect(formatPeriod('2027-01-01')).toBe('ab 01.01.2027');
   });
 });
 

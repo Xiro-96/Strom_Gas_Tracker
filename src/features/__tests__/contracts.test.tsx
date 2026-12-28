@@ -6,6 +6,8 @@ import {
   createContract,
   listContracts,
   pricePeriods,
+  updateContract,
+  type NewContract,
 } from '@/data/repositories/contracts';
 import { createMeter } from '@/data/repositories/meters';
 import { addReading } from '@/data/repositories/readings';
@@ -29,7 +31,7 @@ async function stromzaehler() {
   return meter;
 }
 
-async function vertrag(meterId: string, overrides: { deliveryEnd?: string } = {}) {
+async function vertrag(meterId: string, overrides: Partial<NewContract> = {}) {
   return createContract({
     contract: {
       energyType: 'electricity',
@@ -37,12 +39,12 @@ async function vertrag(meterId: string, overrides: { deliveryEnd?: string } = {}
       provider: 'Blitzwerk',
       tariffName: 'Öko 12',
       deliveryStart: start,
-      ...overrides,
       termStartsAt: 'delivery',
       noticePeriod: { value: 1, unit: 'months' },
       renewal: { type: 'monthly' },
       installmentPlan: [{ validFrom: start, amountEur: 80, dayOfMonth: 15 }],
       status: 'active',
+      ...overrides,
     },
     price: { validFrom: start, energyPriceCt: 30, basePriceEurPerYear: 150 },
     bonuses: [
@@ -82,6 +84,15 @@ describe('Verträge – Liste', () => {
     const link = await screen.findByRole('link', { name: /Blitzwerk/ });
     expect(link).toHaveTextContent('Öko 12');
     expect(link).toHaveTextContent(/Guthaben|Nachzahlung|Ausgeglichen/);
+  });
+
+  it('nennt ohne bekannten Abschlag die Kosten statt einer Nachzahlung', async () => {
+    const meter = await stromzaehler();
+    await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute('/vertraege');
+    const link = await screen.findByRole('link', { name: /Blitzwerk/ });
+    expect(link).toHaveTextContent(/Kosten nach Boni ≈ [\d.]+,\d\d € \(≈ [\d.]+,\d\d € im Monat\)/);
+    expect(link).not.toHaveTextContent('Nachzahlung');
   });
 });
 
@@ -257,6 +268,132 @@ describe('Vertrags-Detail', () => {
     });
   });
 
+  it('lehnt ein Absendedatum in der Zukunft ab, statt den Vertrag als gekündigt zu führen', async () => {
+    const user = userEvent.setup();
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id);
+    renderRoute(`/vertraege/${contract.id}`);
+    const form = await screen.findByRole('form', { name: 'Kündigung' });
+    const sentAt = within(form).getByLabelText('Gesendet am');
+    const save = within(form).getByRole('button', { name: 'Speichern' });
+
+    fireEvent.change(sentAt, { target: { value: addDays(start, 364) } });
+    expect(sentAt).toBeInvalid();
+    expect(sentAt).toHaveAccessibleDescription(/in der Zukunft/);
+    await user.click(save);
+    expect(sentAt).toHaveFocus();
+    expect((await listContracts())[0]).toMatchObject({ status: 'active' });
+    expect((await listContracts())[0]?.cancellation).toBeUndefined();
+
+    fireEvent.change(sentAt, { target: { value: today } });
+    expect(sentAt).toBeValid();
+    await user.click(save);
+    await waitFor(async () => {
+      expect((await listContracts())[0]).toMatchObject({ cancellation: { sentAt: today } });
+    });
+  });
+
+  it('nimmt das heutige Datum auch an, wenn die App seit gestern offen ist', async () => {
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id);
+    renderRoute(`/vertraege/${contract.id}`);
+    const form = await screen.findByRole('form', { name: 'Kündigung' });
+    const sentAt = within(form).getByLabelText('Gesendet am');
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 24 * 60 * 60 * 1000 });
+    try {
+      fireEvent.change(sentAt, { target: { value: todayISO() } });
+      expect(sentAt).toBeValid();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('zeigt Ungespeichertes an und lässt den Grund einer Ablehnung stehen', async () => {
+    const user = userEvent.setup();
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { deliveryEnd: addDays(start, 99) });
+    await vertrag(meter.id, { provider: 'Nachfolger', deliveryStart: addDays(start, 100) });
+    renderRoute(`/vertraege/${contract.id}`);
+    const form = await screen.findByRole('form', { name: 'Kündigung' });
+    const end = within(form).getByLabelText('Bestätigtes Lieferende');
+    const save = within(form).getByRole('button', { name: 'Speichern' });
+    expect(form).not.toHaveTextContent('Noch nicht gespeichert');
+
+    fireEvent.change(end, { target: { value: addDays(start, 103) } });
+    expect(form).toHaveTextContent('Noch nicht gespeichert');
+    await user.click(save);
+    const rejection = await within(form).findByText(
+      /^Nicht gespeichert: .*überschneidet sich mit Nachfolger/,
+    );
+    expect(rejection).toHaveAttribute('role', 'alert');
+    expect(form).toHaveTextContent('Noch nicht gespeichert');
+    expect((await listContracts())[0]).toMatchObject({ deliveryEnd: addDays(start, 99) });
+
+    fireEvent.change(end, { target: { value: addDays(start, 98) } });
+    expect(within(form).queryByText(/^Nicht gespeichert:/)).not.toBeInTheDocument();
+    await user.click(save);
+    await waitFor(() => {
+      expect(form).not.toHaveTextContent('Noch nicht gespeichert');
+    });
+    expect((await listContracts())[0]).toMatchObject({ deliveryEnd: addDays(start, 98) });
+  });
+
+  it('entfernt die Ablehnung, sobald das Speichern beim zweiten Versuch klappt', async () => {
+    const user = userEvent.setup();
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { deliveryEnd: addDays(start, 99) });
+    const next = await vertrag(meter.id, {
+      provider: 'Nachfolger',
+      deliveryStart: addDays(start, 100),
+    });
+    renderRoute(`/vertraege/${contract.id}`);
+    const form = await screen.findByRole('form', { name: 'Kündigung' });
+    const save = within(form).getByRole('button', { name: 'Speichern' });
+    fireEvent.change(within(form).getByLabelText('Bestätigtes Lieferende'), {
+      target: { value: addDays(start, 103) },
+    });
+    await user.click(save);
+    expect(await within(form).findByText(/^Nicht gespeichert:/)).toBeInTheDocument();
+
+    await updateContract(next.id, { deliveryStart: addDays(start, 104) });
+    await user.click(save);
+    await waitFor(() => {
+      expect(within(form).queryByText(/^Nicht gespeichert:/)).not.toBeInTheDocument();
+    });
+    expect((await listContracts())[0]).toMatchObject({ deliveryEnd: addDays(start, 103) });
+  });
+
+  it('rät ohne eingetragenen Abschlag zum Eintragen, nicht zu einem höheren Abschlag', async () => {
+    const user = userEvent.setup();
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute(`/vertraege/${contract.id}`);
+    const costs = await screen.findByRole('region', { name: 'Kosten und Saldo' });
+    expect(costs).toHaveTextContent('Noch kein Abschlag eingetragen');
+    expect(costs).toHaveTextContent(/Richtwert pro Monat/);
+    expect(costs).not.toHaveTextContent('Nachzahlung');
+
+    const plan = screen.getByRole('region', { name: 'Abschläge' });
+    await user.click(within(plan).getByRole('button', { name: 'Abschlag eintragen' }));
+    const form = within(plan).getByRole('form', { name: 'Abschlag eintragen' });
+    fireEvent.change(within(form).getByLabelText('Gültig ab'), { target: { value: start } });
+    await user.type(within(form).getByLabelText('Betrag (€)'), '90');
+    await user.click(within(form).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => {
+      expect(costs).toHaveTextContent(/Saldo: (Guthaben|Nachzahlung|Ausgeglichen)/);
+    });
+    expect(within(plan).getByRole('button', { name: 'Abschlag ändern' })).toBeInTheDocument();
+  });
+
+  it('rät am Vertragsende nicht mehr zu einem anderen Abschlag', async () => {
+    const meter = await stromzaehler();
+    const contract = await vertrag(meter.id, { deliveryEnd: today });
+    renderRoute(`/vertraege/${contract.id}`);
+    const costs = await screen.findByRole('region', { name: 'Kosten und Saldo' });
+    expect(costs).toHaveTextContent(/Voraussichtlich .* (Guthaben|Nachzahlung) mit der Rechnung\./);
+    expect(costs).not.toHaveTextContent(/Abschlag senken|höherer Abschlag/);
+  });
+
   it('löscht einen Vertrag nach Rückfrage', async () => {
     const user = userEvent.setup();
     const meter = await stromzaehler();
@@ -284,6 +421,16 @@ describe('Übersicht – Kosten', () => {
     expect(link).toHaveTextContent('Kosten diesen Monat');
     expect(link).toHaveTextContent(/Guthaben|Nachzahlung|Ausgeglichen/);
     expect(screen.getByText(/Jahresprognose/).parentElement).toHaveTextContent(/≈ [\d.]+,\d\d €/);
+  });
+
+  it('zeigt ohne bekannten Abschlag einen Richtwert statt einer Nachzahlung', async () => {
+    const meter = await stromzaehler();
+    await vertrag(meter.id, { installmentPlan: [] });
+    renderRoute('/');
+    const link = await screen.findByRole('link', { name: /^Vertrag Blitzwerk:/ });
+    expect(link).toHaveTextContent('nicht eingetragen');
+    expect(link).toHaveTextContent(/≈ [\d.]+,\d\d € im Monat/);
+    expect(link).not.toHaveTextContent('Nachzahlung');
   });
 
   it('nennt einen geschätzten Tag in der Einzahl', async () => {

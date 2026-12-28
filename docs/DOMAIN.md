@@ -169,6 +169,10 @@ Kosten(d) = kWh(d) × Arbeitspreis(d) ÷ 100 + Grundpreis_Jahr(d) ÷ Tage_im_Kal
   dessen Mindestbelieferung das geplante Lieferende nicht erreicht, fällt aus Saldo und
   Effektivpreis heraus und wird rot gewarnt. Nur „mit Rechnung verrechnet“ mindert den Saldo;
   überwiesene Boni zählen im Effektivpreis, nicht im Saldo.
+- Ohne bekannten Abschlag (kein Plan, keine Zahlung) gibt es keinen Saldo – er wäre die ganze
+  Jahresrechnung. Stattdessen: Kosten nach verrechneten Boni und
+  `Richtwert pro Monat = (Kosten − verrechnete Boni) ÷ Liefertage × 365 ÷ 12`.
+- Rat „Abschlag senken/erhöhen“ nur, solange noch Abschläge offen sind.
 - Umsetzung: `installments.ts`, `contractForecast.ts` (Ist bis zur letzten Ablesung, danach
   Prognose bis Ende des Abrechnungszeitraums).
 
@@ -188,7 +192,8 @@ Umsetzung: `deadlines.ts` (Engine), `ics.ts` (Kalender), `switch.ts` (Checkliste
   16 Tage“) und dem nötigen Lieferende.
 - **Automatische Termine:** Kündigungs-Deadline, Preisgarantie-Ende, Sonderkündigung (Tag vor
   Wirksamwerden einer Preisänderung), Sofortbonus prüfen (Lieferbeginn + 3 Monate),
-  Neukundenbonus prüfen (mit Schlussrechnung), Schlussrechnung fällig (Lieferende + 6 Wochen),
+  Neukunden-/Treuebonus prüfen (mit der Rechnung nach der Fälligkeit: Fälligkeit + 6 Wochen;
+  endet die Lieferung vorher, mit der Schlussrechnung), Schlussrechnung fällig (Lieferende + 6 Wochen),
   Guthaben fällig (Rechnungsdatum + 2 Wochen), Wechseltag-Ablesung, nächste Ablesung
   (letzte + Intervall).
 

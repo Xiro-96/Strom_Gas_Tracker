@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { db } from '@/data/db';
+import { listContracts, updateContract } from '@/data/repositories/contracts';
 import { loadDemoData } from '@/data/repositories/demo';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -59,6 +60,19 @@ describe('Auswertung', () => {
     );
     const effective = await screen.findByRole('table', { name: /Effektivpreis je Vertragsjahr/ });
     expect(within(effective).getAllByRole('row').length).toBeGreaterThan(2);
+  });
+
+  it('nennt ohne bekannten Abschlag keinen Saldo', async () => {
+    await loadDemoData();
+    for (const contract of await listContracts()) {
+      await updateContract(contract.id, { installmentPlan: [] });
+    }
+    renderRoute('/auswertung');
+    expect(
+      await screen.findByRole('heading', { name: 'Abschläge vs. Kosten' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Noch kein Abschlag eingetragen')).toBeInTheDocument();
+    expect(screen.queryByText(/^Saldo: /)).not.toBeInTheDocument();
   });
 
   it('bietet den Zeitraum „Vertrag“ an', async () => {

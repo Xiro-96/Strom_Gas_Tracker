@@ -82,6 +82,35 @@ describe('contractForecast', () => {
   });
 });
 
+describe('contractForecast ohne bekannten Abschlag', () => {
+  const planned: ContractForecastInput = {
+    ...base,
+    contract: {
+      energyType: 'electricity',
+      deliveryStart: '2027-01-01',
+      installmentPlan: [],
+    },
+    periods: [{ validFrom: '2027-01-01', energyPriceCt: 10, basePriceEurPerYear: 365 }],
+    daily: [],
+  };
+
+  it('nennt die Kosten nach Boni je Monat statt eines Abschlags', () => {
+    const result = contractForecast(planned);
+    expect(result.hasInstallments).toBe(false);
+    // 365 € Arbeit + 365 € Grundpreis − 100 € Bonus = 630 € im Vertragsjahr
+    expect(result.balanceEur).toBeCloseTo(630, 6);
+    expect(result.monthlyEur).toBeCloseTo(52.5, 6);
+  });
+
+  it('kennt Abschläge aus dem Plan oder aus einzelnen Zahlungen', () => {
+    expect(contractForecast(base).hasInstallments).toBe(true);
+    expect(
+      contractForecast({ ...planned, transactions: [{ date: '2027-02-01', amountEur: 50 }] })
+        .hasInstallments,
+    ).toBe(true);
+  });
+});
+
 describe('contractPeriod', () => {
   it('nimmt ohne Lieferende das laufende Vertragsjahr', () => {
     const contract = { deliveryStart: '2026-01-01' };

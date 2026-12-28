@@ -209,3 +209,40 @@ Format: Datum · Entscheidung · Grund.
     zusammenführen“ als Hauptknopf mit Fokus. Beide Schritte haben eigene Keys – sonst übernimmt
     React die Knöpfe des ersten Schritts samt Fokus, der dann auf „Trotzdem alles ersetzen“
     stünde. `formatCount` liefert deutsche Ein-/Mehrzahl.
+60. **Zählerstand aus dem Foto (OCR): Spike, vorerst nicht eingebaut** (10.12.2026, auf
+    Nutzerwunsch geprüft; Spec Phase 5 „nur nach Rücksprache“). Tesseract.js liest
+    Rollenzählwerke nicht (Schräglage, rote Nachkommastellen). PaddleOCR PP-OCRv4 (ONNX über
+    `onnxruntime-web`, WASM, ein Thread) traf auf zwei etwa 30° schräg aufgenommenen Gasfotos
+    den Stand bis auf die letzte, gerade rollende Stelle – mit diesem Ablauf: Schräglage aus
+    den gefundenen Textboxen schätzen, Foto gerade drehen, erneut suchen (640 px), Ziffern aus
+    dem Originalfoto lesen, Ausgabe auf Ziffern begrenzen, Kandidaten per Plausibilität wählen
+    (letzter Stand, Nachkommastellen, fehlende führende Ziffern ergänzen), nur eindeutige Werte
+    vorschlagen, nie selbst speichern. Je nach Suchgröße blieb ein Foto leer (nie falsch) →
+    mehrere Durchgänge. Kosten: rund 30 MB einmalig (WASM 14,8 MB, Modelle 4,7 + 10,8 MB;
+    Laufzeit-Cache statt Precache), CSP `'wasm-unsafe-eval'`, Web Worker; geschätzt 5–10 s je
+    Foto auf dem Handy (Chromium 4× gedrosselt: Laden 4 s, Suche 640 px 1,2 s, je Zeile
+    0,4–1,2 s). Eine eigene Kamera-Ansicht mit Rahmen trifft nur bei genau ausgerichtetem
+    Rahmen. Stromzähler ungetestet. Nutzer: vorerst nicht einbauen, Ablesen per Hand bleibt.
+61. **Kündigungsformular: Fehler sichtbar machen** (23.12.2026, aus zwei echten Fehleingaben).
+    (a) Das Lieferende stand im Feld „Gesendet am“, die App nahm das Datum in der Zukunft an –
+    der Vertrag galt damit als gekündigt und die Kündigungsfrist wäre verstummt.
+    `cancellationErrors` (Domain) lehnt jetzt Absenden/Bestätigung in der Zukunft, Bestätigung
+    vor dem Absenden und Lieferende vor dem Lieferbeginn ab, Meldung direkt am Feld. „Heute“
+    kommt aus `todayISO()` im Formular, nicht aus `useCostData` (dort bei über Nacht offener App
+    veraltet – das heutige Datum würde abgelehnt). (b) Ein Speichern wurde wegen Überlappung mit
+    dem Folgevertrag abgelehnt, der Grund stand nur wenige Sekunden im Toast und das Formular
+    zeigte weiter die getippten Werte. Jetzt bleibt „Nicht gespeichert: …“ bis zur nächsten
+    Eingabe stehen und nennt den Zeitraum des anderen Vertrags; bei Änderungen erscheint „Noch
+    nicht gespeichert“ mit gefülltem Knopf. Nur dieses Formular ist dauerhaft offen, die übrigen
+    schließen sich beim Speichern.
+62. **Kein Saldo ohne Abschlag** (23.12.2026): Ein geplanter Vertrag ohne eingetragenen Abschlag
+    zeigte die ganze Jahresrechnung als „Nachzahlung“ samt Rat zu einem höheren Abschlag.
+    `hasInstallments`/`monthlyEur` in der Vertragsprognose: Liste, Detailseite, Übersicht und
+    Auswertung nennen dann die Kosten nach Boni und einen Richtwert pro Monat (nur mit
+    Verbrauchsprognose). Sind keine Abschläge mehr offen, entfällt der Rat zum Abschlag.
+63. **Bonus mit der nächsten Rechnung prüfen** (23.12.2026, ersetzt den Bonus-Termin aus Nr. 44):
+    Läuft die Lieferung nach der Fälligkeit eines Neukunden- oder Treuebonus weiter, kommt er mit
+    der Jahresrechnung. Die Frist hing aber am Lieferende und lag bei langen Verträgen Monate zu
+    spät; ohne Lieferende lag sie auf dem Fälligkeitstag, bevor eine Rechnung da sein kann. Jetzt:
+    Rechnungsdatum der Schlussrechnung, sonst Fälligkeit + 6 Wochen (§ 40c EnWG); endet die
+    Lieferung vorher, Lieferende + 6 Wochen.

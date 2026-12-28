@@ -77,6 +77,10 @@ Jede Phase endet lauffähig und deployed. Details: `docs/MASTER_PROMPT.md`, Absc
 - Mehrere Fotos je Ablesung (heute ein Foto je Ablesung, Galerie über alle Ablesungen).
 - Angebote bearbeiten (heute: löschen und neu erfassen); Bonus-Varianten jenseits Neukunden-/Sofortbonus.
 - Wetter: Gas-Gradtage auch für die Plausibilitätsprüfung (Ausreißer) nutzen.
-- Foto aus der Galerie wählen (heute nur Kamera, `capture="environment"`), danach automatische Erkennung des Zählerstands (OCR, Phase 5).
+- Foto aus der Galerie wählen (heute nur Kamera, `capture="environment"`), danach automatische Erkennung des Zählerstands (OCR, Phase 5; Spike-Ergebnis, Ablauf und Kosten in DECISIONS Nr. 60 – Nutzer: vorerst nicht einbauen).
 - Wiederherstellen: Schließen per X während der kurzen Verlust-Prüfung ignorieren und die Verlustliste beim Wählen einer neuen Datei zurücksetzen (heute sind nur die Knöpfe gesperrt).
 - Restliche feste Mehrzahlen über `formatCount` (z. B. „1 Ablesungen“ im Verlauf und beim CSV-Import, „1 Tage ohne Vertrag“ in Diagrammen, Jahresbericht, Wetter).
+- Tarifwechsel beim selben Anbieter mit neuer Mindestlaufzeit abbilden (heute nur „Preisänderung erfassen“; Laufzeit und Kündigungsfrist rechnen weiter ab dem ursprünglichen Start, die App zeigt dann bis zur bestätigten Kündigung ein zu frühes Vertragsende).
+- Erinnerung „Anschlussvertrag fehlt“: gekündigter Vertrag ohne Nachfolger derselben Energieart → Frist einige Wochen vor dem Lieferende, auch im Kalender-Export (heute zeigen erst die Kosten-Diagramme danach „Tage ohne Vertrag“).
+- Tageswechsel bei offener App: „heute“ für Fristen, Kosten und Vertragsstatus wird erst mit der nächsten Datenänderung oder nach dem Neuladen aktualisiert (`useCostData`); beim Zurückkehren in die App neu bestimmen.
+- Jahresrechnung vor dem Lieferende: Saldo und Abschlags-Empfehlung rechnen weiter über den ganzen Vertrag, auch wenn die Jahresrechnung das Guthaben schon ausgezahlt hat; nach einer erfassten Jahresrechnung am Tag danach neu beginnen (`contractPeriod`).

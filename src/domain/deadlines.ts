@@ -202,18 +202,21 @@ export function collectDeadlines(input: DeadlineInput): Deadline[] {
           done,
         });
       } else {
+        // Der Bonus kommt mit der nächsten Rechnung nach der Fälligkeit (binnen 6 Wochen): mit der
+        // Schlussrechnung nur, wenn die Lieferung vorher endet, sonst mit der Jahresrechnung.
+        const nextBill = addDays(bonusExpectedDate(b, c.deliveryStart), FINAL_BILL_DAYS);
         const date =
           finalBill?.issuedAt ??
-          (c.deliveryEnd
+          (c.deliveryEnd && c.deliveryEnd < nextBill
             ? addDays(c.deliveryEnd, FINAL_BILL_DAYS)
-            : bonusExpectedDate(b, c.deliveryStart));
+            : nextBill);
         out.push({
           ...base,
           id: `new_customer_bonus_check-${b.id}`,
           kind: 'new_customer_bonus_check',
           date,
           title: `Bonus ${who} in der Rechnung prüfen`,
-          detail: 'Boni fehlen gern in der Schlussrechnung – prüfen und sonst reklamieren.',
+          detail: 'Boni fehlen gern in der Rechnung – prüfen und sonst reklamieren.',
           done,
         });
       }

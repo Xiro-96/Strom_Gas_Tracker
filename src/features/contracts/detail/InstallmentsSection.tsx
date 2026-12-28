@@ -12,7 +12,7 @@ import type { Contract } from '@/domain/types';
 import { Section } from '@/features/contracts/detail/Section';
 import { parseDecimal } from '@/features/contracts/labels';
 import { useDraft } from '@/features/contracts/useDraft';
-import { formatDate, formatEur } from '@/lib/format';
+import { formatCount, formatDate, formatEur } from '@/lib/format';
 
 export function InstallmentsSection({
   contract,
@@ -23,6 +23,7 @@ export function InstallmentsSection({
 }) {
   const [editing, setEditing] = useState(false);
   const plan = [...contract.installmentPlan].sort((a, b) => a.validFrom.localeCompare(b.validFrom));
+  const editLabel = plan.length > 0 ? 'Abschlag ändern' : 'Abschlag eintragen';
   const savePlan = (next: Contract['installmentPlan']) =>
     updateContract(contract.id, { installmentPlan: next });
 
@@ -39,7 +40,7 @@ export function InstallmentsSection({
             }}
           >
             <Pencil aria-hidden="true" />
-            Abschlag ändern
+            {editLabel}
           </Button>
         )
       }
@@ -70,14 +71,21 @@ export function InstallmentsSection({
           </li>
         ))}
       </ul>
-      {forecast ? (
+      {plan.length === 0 && !editing ? (
+        <p className="text-sm text-muted-foreground">
+          Noch kein Abschlag eingetragen. Er steht in der Vertragsbestätigung.
+        </p>
+      ) : null}
+      {forecast?.hasInstallments ? (
         <p className="text-xs text-muted-foreground">
           Bis heute gezahlt (laut Plan und Abweichungen): {formatEur(forecast.paidEur)} · noch{' '}
-          {forecast.remainingInstallments} Abschläge bis {formatDate(forecast.periodTo)}.
+          {formatCount(forecast.remainingInstallments, 'Abschlag', 'Abschläge')} bis{' '}
+          {formatDate(forecast.periodTo)}.
         </p>
       ) : null}
       {editing ? (
         <InstallmentForm
+          label={editLabel}
           plan={plan}
           onSave={async (entry) => {
             await savePlan(
@@ -98,10 +106,12 @@ export function InstallmentsSection({
 }
 
 function InstallmentForm({
+  label,
   plan,
   onSave,
   onCancel,
 }: {
+  label: string;
   plan: Contract['installmentPlan'];
   onSave: (entry: Contract['installmentPlan'][number]) => Promise<void>;
   onCancel: () => void;
@@ -115,7 +125,7 @@ function InstallmentForm({
   const [errors, setErrors] = useState<{ validFrom?: string; amount?: string }>({});
   return (
     <form
-      aria-label="Abschlag ändern"
+      aria-label={label}
       noValidate
       className="flex flex-col gap-3 rounded-xl border p-3"
       onSubmit={(event) => {
